@@ -4,6 +4,7 @@ import 'home_screen.dart';
 import 'favorites_screen.dart';
 import 'profile_screen.dart';
 import '../store/screens/store_screen.dart';
+import '../diary/screens/diary_screen.dart';
 
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
@@ -17,6 +18,7 @@ class _RootScreenState extends State<RootScreen> {
   // The Store tab is built (and starts its network request)
   // only when the user opens it for the first time.
   bool storeOpened = false;
+  bool diaryOpened = false;
   final List<Product> favorites = [];
 
   void toggleFavorite(Product product) {
@@ -36,6 +38,7 @@ class _RootScreenState extends State<RootScreen> {
       FavoritesScreen(favorites: favorites, onToggleFavorite: toggleFavorite),
       const ProfileScreen(),
       storeOpened ? const StoreScreen() : const SizedBox.shrink(),
+      diaryOpened ? const DiaryScreen() : const SizedBox.shrink(),
     ];
 
     return Scaffold(
@@ -51,6 +54,7 @@ class _RootScreenState extends State<RootScreen> {
           setState(() {
             currentIndex = index;
             if (index == 3) storeOpened = true;
+            if (index == 4) diaryOpened = true;
           });
         },
         items: const [
@@ -63,6 +67,10 @@ class _RootScreenState extends State<RootScreen> {
           BottomNavigationBarItem(
             icon: Icon(Icons.storefront),
             label: 'Store',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.photo_camera),
+            label: 'Diary',
           ),
         ],
       ),

@@ -7,7 +7,9 @@ plugins {
 android {
     namespace = "com.example.bean_box"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Use the NDK that is already installed on this computer
+    // (flutter.ndkVersion = 28.2.x is not installed and auto-download fails).
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

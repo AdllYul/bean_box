@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bean_box/blocs/auth/auth_cubit.dart';
 import 'package:bean_box/blocs/cart/cart_bloc.dart';
+import 'package:bean_box/diary/services/diary_storage.dart';
 import 'package:bean_box/main.dart';
 import 'package:bean_box/providers/settings_provider.dart';
 import 'package:bean_box/vault/services/vault_storage.dart';
@@ -14,7 +15,8 @@ const loginDelay = Duration(milliseconds: 100);
 
 Future<Widget> buildApp() async {
   SharedPreferences.setMockInitialValues({});
-  final storage = VaultStorage(await SharedPreferences.getInstance());
+  final prefs = await SharedPreferences.getInstance();
+  final storage = VaultStorage(prefs);
   return MultiBlocProvider(
     providers: [
       BlocProvider(create: (_) => AuthCubit(delay: loginDelay)),
@@ -23,6 +25,7 @@ Future<Widget> buildApp() async {
     child: MultiProvider(
       providers: [
         Provider<VaultStorage>.value(value: storage),
+        Provider<DiaryStorage>.value(value: DiaryStorage(prefs)),
         ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
       ],
       child: const MyApp(),

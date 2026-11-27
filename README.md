@@ -72,3 +72,22 @@ Note: SharedPreferences is plain, unencrypted storage. Secrets (passwords, token
 - Cart screen: remove (with UNDO), total price, Clear All
 - Profile: "Signed in as ..." and **Log out**
 - Tests: `test/lw12_bloc_test.dart` (Equatable, cubit and bloc logic), `test/widget_test.dart` (login error/spinner, login → cart sync)
+
+## Lab 13: Multimedia & Device Hardware — Geotagged Photo Diary
+
+New **Diary** tab (Android / iOS only — camera, GPS and `Image.file` don't exist on the web).
+
+Packages: `image_picker`, `geolocator`, `permission_handler`, `path_provider`.
+
+- **Permissions** — `android/app/src/main/AndroidManifest.xml`: `CAMERA`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `READ_MEDIA_IMAGES` (+ `READ_EXTERNAL_STORAGE` for Android ≤ 12). `ios/Runner/Info.plist`: `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSLocationWhenInUseUsageDescription`
+- `lib/diary/services/photo_service.dart` — camera permission (Android), `pickImage` from camera or gallery with `imageQuality: 80, maxWidth: 1080`, copies the photo into the app's documents folder
+- `lib/diary/services/location_service.dart` — GPS on? → `checkPermission` → `requestPermission` → `getCurrentPosition` (high accuracy, 20 s limit); throws a typed `LocationException`
+- `lib/diary/screens/diary_screen.dart` — preview (`ClipRRect` + `Image.file`, or a camera placeholder), Take Photo / Pick Gallery, Fetch GPS with a spinner (also runs automatically after a photo), latitude / longitude / accuracy / altitude / timestamp, caption + Save, scrollable list of entries (swipe to delete)
+  - GPS off → dialog with `Geolocator.openLocationSettings()`
+  - permission permanently denied → dialog with `openAppSettings()`
+- `lib/diary/services/diary_storage.dart` — entries saved as JSON in SharedPreferences, so the diary survives a restart
+- `test/diary_test.dart` — JSON, storage, formatting
+
+### Defense answers
+- **Why is `NSCameraUsageDescription` mandatory on iOS?** iOS shows this text in the permission prompt so the user knows why the app wants the camera. If the key is missing, iOS terminates the app the moment it tries to access the camera, and App Store review rejects the app.
+- **What happens after "Don't ask again" on Android?** The permission becomes *permanently denied*: `requestPermission()` returns immediately without showing any dialog. The app can't ask again — it must explain why and send the user to the app's system settings (`openAppSettings()`), where they can enable it manually.

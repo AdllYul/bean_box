@@ -10,6 +10,7 @@ import 'blocs/auth/auth_cubit.dart';
 import 'blocs/cart/cart_bloc.dart';
 import 'providers/settings_provider.dart';
 import 'screens/login_screen.dart';
+import 'diary/services/diary_storage.dart';
 import 'vault/services/vault_storage.dart';
 
 Future<void> main() async {
@@ -32,6 +33,7 @@ Future<void> main() async {
       child: MultiProvider(
         providers: [
           Provider<VaultStorage>.value(value: storage),
+          Provider<DiaryStorage>.value(value: DiaryStorage(prefs)),
           ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
         ],
         child: const MyApp(),
