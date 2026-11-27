@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:bean_box/providers/cart_provider.dart';
+import 'package:bean_box/blocs/cart/cart_bloc.dart';
 import 'package:bean_box/store/models/product.dart';
 import 'package:bean_box/store/screens/store_screen.dart';
 import 'package:bean_box/store/services/product_api.dart';
@@ -127,8 +127,8 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => CartProvider(),
+      BlocProvider(
+        create: (_) => CartBloc(),
         child: MaterialApp(home: StoreScreen(api: api)),
       ),
     );

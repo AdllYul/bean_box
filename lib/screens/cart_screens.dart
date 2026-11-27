@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../blocs/cart/cart_bloc.dart';
+import '../blocs/cart/cart_event.dart';
+import '../blocs/cart/cart_state.dart';
 import '../models/product.dart';
-import '../providers/cart_provider.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -25,13 +28,13 @@ class CartScreen extends StatelessWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
-      context.read<CartProvider>().clear();
+      context.read<CartBloc>().add(const ClearCartEvent());
     }
   }
 
   void _removeItem(BuildContext context, Product product) {
-    final cart = context.read<CartProvider>();
-    cart.remove(product);
+    final cartBloc = context.read<CartBloc>();
+    cartBloc.add(RemoveProductEvent(product.id));
 
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
@@ -41,7 +44,7 @@ class CartScreen extends StatelessWidget {
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(
           label: 'UNDO',
-          onPressed: () => cart.add(product),
+          onPressed: () => cartBloc.add(AddProductEvent(product)),
         ),
       ),
     );
@@ -51,12 +54,12 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Consumer<CartProvider>(
-          builder: (context, cart, _) => Text('Cart (${cart.count})'),
+        title: BlocBuilder<CartBloc, CartState>(
+          builder: (context, cart) => Text('Cart (${cart.count})'),
         ),
       ),
-      body: Consumer<CartProvider>(
-        builder: (context, cart, child) {
+      body: BlocBuilder<CartBloc, CartState>(
+        builder: (context, cart) {
           if (cart.isEmpty) {
             return _EmptyCart(onBack: () => Navigator.pop(context));
           }

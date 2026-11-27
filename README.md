@@ -59,3 +59,16 @@ The **Profile** tab is now an offline-first Notes & Settings Vault (`shared_pref
 
 Cold restart test: add 2 notes, turn on dark mode, fully close the app (swipe it away / stop the run), reopen — everything is restored.
 Note: SharedPreferences is plain, unencrypted storage. Secrets (passwords, tokens) belong in Keychain (iOS) / KeyStore (Android), e.g. via `flutter_secure_storage`.
+
+## Lab 12: Advanced State Management with BLoC & Cubit
+
+`flutter_bloc: ^8.1.3` + `equatable: ^2.0.5`. The app now starts on a Login screen, and the Lab 9 Provider cart is replaced by an event-driven `CartBloc`.
+
+- `lib/blocs/auth/auth_state.dart` — sealed, immutable `Equatable` states: `AuthInitial`, `AuthLoading`, `AuthSuccess(username, email)`, `AuthError(message)`
+- `lib/blocs/auth/auth_cubit.dart` — `login(email, password)`: emits `AuthLoading`, waits 1.5 s, then `AuthSuccess` (`student@narxoz.kz` / `123456`) or `AuthError`; `logout()`
+- `lib/screens/login_screen.dart` — `BlocConsumer`: **listener** shows a red floating SnackBar on error and navigates to the catalog on success; **builder** swaps the button for a `CircularProgressIndicator` while loading
+- `lib/blocs/cart/` — `AddProductEvent(product)`, `RemoveProductEvent(productId)`, `ClearCartEvent()`; `CartState(items, totalPrice, count)`; `CartBloc` with `on<Event>` handlers
+- Catalog "Add to Cart" buttons (`BlocSelector`) dispatch events; AppBar badge uses `BlocBuilder<CartBloc, CartState>` and stays in sync on every screen
+- Cart screen: remove (with UNDO), total price, Clear All
+- Profile: "Signed in as ..." and **Log out**
+- Tests: `test/lw12_bloc_test.dart` (Equatable, cubit and bloc logic), `test/widget_test.dart` (login error/spinner, login → cart sync)

@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
+
+import '../blocs/auth/auth_cubit.dart';
+import '../blocs/auth/auth_state.dart';
+import '../blocs/cart/cart_bloc.dart';
+import '../blocs/cart/cart_event.dart';
 
 import '../providers/settings_provider.dart';
 import '../vault/models/note_item.dart';
 import '../vault/services/vault_storage.dart';
 import 'catalog_screen.dart';
+import 'login_screen.dart';
 
 /// LW11: Offline-First Notes & Settings Vault.
 /// Everything on this screen is saved to disk and restored on launch.
@@ -54,6 +61,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Name saved')),
+    );
+  }
+
+  // ---------- auth ----------
+  void _logout() {
+    context.read<AuthCubit>().logout();
+    context.read<CartBloc>().add(const ClearCartEvent());
+    ScaffoldMessenger.of(context).clearSnackBars();
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false, // remove every screen below
     );
   }
 
@@ -122,6 +140,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       key: const ValueKey('header-name'),
                       style: theme.textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    BlocBuilder<AuthCubit, AuthState>(
+                      builder: (context, auth) => Text(
+                        auth is AuthSuccess
+                            ? 'Signed in as ${auth.email}'
+                            : 'Not signed in',
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ),
                   ],
                 ),
@@ -233,6 +259,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               context,
               MaterialPageRoute(builder: (context) => const CatalogScreen()),
             ),
+          ),
+          ListTile(
+            key: const ValueKey('logout'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.logout, color: theme.colorScheme.error),
+            title: const Text('Log out'),
+            onTap: _logout,
           ),
         ],
       ),

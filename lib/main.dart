@@ -1,13 +1,15 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'providers/cart_provider.dart';
+import 'blocs/auth/auth_cubit.dart';
+import 'blocs/cart/cart_bloc.dart';
 import 'providers/settings_provider.dart';
-import 'screens/root_screen.dart';
+import 'screens/login_screen.dart';
 import 'vault/services/vault_storage.dart';
 
 Future<void> main() async {
@@ -20,14 +22,20 @@ Future<void> main() async {
   final storage = VaultStorage(prefs);
 
   runApp(
-    // Providers sit ABOVE MaterialApp, so every route can read them.
-    MultiProvider(
+    // BLoCs and providers sit ABOVE MaterialApp,
+    // so every route (Login, Catalog, Cart...) can read them.
+    MultiBlocProvider(
       providers: [
-        Provider<VaultStorage>.value(value: storage),
-        ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
-        ChangeNotifierProvider(create: (_) => CartProvider()),
+        BlocProvider(create: (_) => AuthCubit()),
+        BlocProvider(create: (_) => CartBloc()),
       ],
-      child: const MyApp(),
+      child: MultiProvider(
+        providers: [
+          Provider<VaultStorage>.value(value: storage),
+          ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
+        ],
+        child: const MyApp(),
+      ),
     ),
   );
 }
@@ -55,7 +63,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: const RootScreen(),
+      home: const LoginScreen(),
     );
   }
 }

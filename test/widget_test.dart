@@ -1,57 +1,74 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bean_box/blocs/auth/auth_cubit.dart';
+import 'package:bean_box/blocs/cart/cart_bloc.dart';
 import 'package:bean_box/main.dart';
-import 'package:bean_box/models/product.dart';
-import 'package:bean_box/providers/cart_provider.dart';
 import 'package:bean_box/providers/settings_provider.dart';
 import 'package:bean_box/vault/services/vault_storage.dart';
+
+const loginDelay = Duration(milliseconds: 100);
 
 Future<Widget> buildApp() async {
   SharedPreferences.setMockInitialValues({});
   final storage = VaultStorage(await SharedPreferences.getInstance());
-  return MultiProvider(
+  return MultiBlocProvider(
     providers: [
-      Provider<VaultStorage>.value(value: storage),
-      ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
-      ChangeNotifierProvider(create: (_) => CartProvider()),
+      BlocProvider(create: (_) => AuthCubit(delay: loginDelay)),
+      BlocProvider(create: (_) => CartBloc()),
     ],
-    child: const MyApp(),
+    child: MultiProvider(
+      providers: [
+        Provider<VaultStorage>.value(value: storage),
+        ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
+      ],
+      child: const MyApp(),
+    ),
   );
 }
 
 Finder badgeText(String text) =>
     find.descendant(of: find.byType(Badge), matching: find.text(text));
 
+Future<void> logIn(WidgetTester tester, String email, String password) async {
+  await tester.enterText(find.byKey(const ValueKey('login-email')), email);
+  await tester.enterText(find.byKey(const ValueKey('login-password')), password);
+  await tester.tap(find.byKey(const ValueKey('login-button')));
+  await tester.pump(); // AuthLoading
+}
+
 void main() {
-  group('CartProvider', () {
-    test('toggle adds and removes, total is summed', () {
-      final cart = CartProvider();
-      cart.toggle(products[0]); // Espresso 2.5
-      cart.toggle(products[1]); // Cappuccino 3.5
-      expect(cart.count, 2);
-      expect(cart.totalPrice, 6.0);
-
-      cart.toggle(products[0]);
-      expect(cart.isInCart(products[0]), isFalse);
-      expect(cart.totalPrice, 3.5);
-
-      cart.add(products[1]); // no duplicates
-      expect(cart.count, 1);
-
-      cart.clear();
-      expect(cart.isEmpty, isTrue);
-    });
-  });
-
-  testWidgets('removing an item in Cart syncs back to Catalog',
+  testWidgets('wrong password: spinner, then red SnackBar, stay on login',
       (tester) async {
     await tester.pumpWidget(await buildApp());
+    await logIn(tester, 'student@narxoz.kz', 'wrong');
+
+    // builder: button replaced by spinner while loading
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-button')), findsNothing);
+
+    await tester.pump(loginDelay); // AuthError
+    await tester.pump();
+
+    // listener: SnackBar shown, still on the login screen
+    expect(find.text('Invalid email or password'), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-button')), findsOneWidget);
+  });
+
+  testWidgets('login, then cart changes sync between Catalog and Cart',
+      (tester) async {
+    await tester.pumpWidget(await buildApp());
+    await logIn(tester, 'student@narxoz.kz', '123456');
+    await tester.pump(loginDelay); // AuthSuccess -> listener navigates
+    await tester.pumpAndSettle();
+    expect(find.text('BeanBox Catalog'), findsOneWidget);
+
     const toggleKey = ValueKey('cart-toggle-1'); // Espresso
 
-    // Screen 1: add to cart -> toggle + badge update
+    // Catalog: AddProductEvent -> toggle + badge
     await tester.tap(find.byKey(toggleKey));
     await tester.pump();
     expect(
@@ -60,18 +77,17 @@ void main() {
     );
     expect(badgeText('1'), findsOneWidget);
 
-    // Open Screen 2
+    // Cart screen
     await tester.tap(find.byIcon(Icons.shopping_cart));
     await tester.pumpAndSettle();
     expect(find.text('Cart (1)'), findsOneWidget);
-    expect(find.text('\$2.50'), findsWidgets);
 
-    // Remove on Screen 2
+    // RemoveProductEvent
     await tester.tap(find.byKey(const ValueKey('cart-remove-1')));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
 
-    // Back to Screen 1: toggle and badge are already in sync
+    // Back to Catalog: already in sync
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(

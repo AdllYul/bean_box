@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../providers/cart_provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../blocs/cart/cart_bloc.dart';
+import '../blocs/cart/cart_state.dart';
 
 /// AppBar cart icon with a live item counter.
-/// Only this small widget rebuilds when the cart changes.
+/// Every screen that shows it reads the SAME CartBloc, so the badge
+/// is always in sync across routes.
 class CartBadgeButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
@@ -11,19 +14,20 @@ class CartBadgeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<CartProvider>(
-      builder: (context, cart, child) {
+    return BlocBuilder<CartBloc, CartState>(
+      // rebuild only when the number changes
+      buildWhen: (previous, current) => previous.count != current.count,
+      builder: (context, cart) {
         return IconButton(
           tooltip: 'Cart',
           onPressed: onPressed,
           icon: Badge(
             label: Text('${cart.count}'),
             isLabelVisible: cart.count > 0,
-            child: child,
+            child: const Icon(Icons.shopping_cart),
           ),
         );
       },
-      child: const Icon(Icons.shopping_cart),
     );
   }
 }
