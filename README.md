@@ -51,6 +51,8 @@ lib/
 
 `flutter_bloc` · `equatable` · `provider` · `http` · `shared_preferences` · `flutter_secure_storage` · `app_links` · `image_picker` · `geolocator` · `permission_handler` · `path_provider`
 
+Branding: custom app icon and native splash screen generated with `flutter_launcher_icons` and `flutter_native_splash` from `assets/branding/`.
+
 ## 🚀 Getting started
 
 ```bash
@@ -95,7 +97,7 @@ Covered: cart and auth logic, Equatable states, login flow (spinner, error Snack
 | Lab 11 | SharedPreferences, JSON persistence, theme pre-load | `main.dart`, `vault/`, `screens/profile_screen.dart` |
 | Lab 12 | BLoC & Cubit, Equatable, `BlocConsumer` | `blocs/`, `screens/login_screen.dart` |
 | Lab 13 | Camera, GPS, permissions, photo diary | `diary/`, `AndroidManifest.xml`, `ios/Runner/Info.plist` |
-| Final | Secure storage, deep linking, search with debounce | `services/`, `store/screens/` |
+| Final | Secure storage, deep linking, search with debounce, app icon & splash | `services/`, `store/screens/`, `assets/branding/` |
 
 ## 📄 License
 
