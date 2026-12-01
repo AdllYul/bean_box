@@ -8,14 +8,18 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 import 'package:provider/provider.dart';
 
+import '../../widgets/bean_loader.dart';
 import '../formatters.dart';
 import '../models/diary_entry.dart';
 import '../services/diary_storage.dart';
 import '../services/location_service.dart';
 import '../services/photo_service.dart';
+import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/diary_entry_card.dart';
+import 'diary_entry_screen.dart';
 
 /// LW13: Narxoz Geotagged Photo Diary.
+/// A travel / places journal: photo + caption + where and when.
 class DiaryScreen extends StatefulWidget {
   const DiaryScreen({super.key});
 
@@ -32,7 +36,9 @@ class _DiaryScreenState extends State<DiaryScreen> {
   XFile? _photo;
   DateTime? _capturedAt;
   Position? _position;
+  String? _placeName;
   bool _gpsLoading = false;
+  bool _placeLoading = false;
   bool _saving = false;
   List<DiaryEntry> _entries = [];
 
@@ -95,6 +101,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
       _photo = photo;
       _capturedAt = DateTime.now();
       _position = null;
+      _placeName = null;
     });
     _fetchLocation(); // automatically geotag the new photo
   }
@@ -107,7 +114,11 @@ class _DiaryScreenState extends State<DiaryScreen> {
     try {
       final position = await _location.getCurrentPosition();
       if (!mounted) return;
-      setState(() => _position = position);
+      setState(() {
+        _position = position;
+        _placeName = null;
+      });
+      _lookUpPlace(position);
     } on LocationException catch (e) {
       if (!mounted) return;
       switch (e.problem) {
@@ -136,6 +147,18 @@ class _DiaryScreenState extends State<DiaryScreen> {
     }
   }
 
+  /// Coordinates -> "Almaty, Kazakhstan" (people read places, not numbers).
+  Future<void> _lookUpPlace(Position position) async {
+    setState(() => _placeLoading = true);
+    final name =
+        await _location.placeNameFor(position.latitude, position.longitude);
+    if (!mounted || _position != position) return; // a newer fix arrived
+    setState(() {
+      _placeName = name;
+      _placeLoading = false;
+    });
+  }
+
   // ---------------------------------------------------------------- diary
   Future<void> _saveEntry() async {
     final photo = _photo;
@@ -158,6 +181,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         longitude: _position?.longitude,
         accuracy: _position?.accuracy,
         altitude: _position?.altitude,
+        placeName: _placeName,
         timestamp: _capturedAt ?? DateTime.now(),
       );
 
@@ -170,6 +194,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         _photo = null;
         _capturedAt = null;
         _position = null;
+        _placeName = null;
         _captionController.clear();
       });
       FocusScope.of(context).unfocus();
@@ -186,6 +211,19 @@ class _DiaryScreenState extends State<DiaryScreen> {
     setState(() => _entries = updated);
     await _storage.save(updated);
     await _photos.deletePhoto(entry.photoPath);
+    if (mounted) _showSnack('Entry deleted.');
+  }
+
+  Future<void> _confirmAndDelete(DiaryEntry entry) async {
+    if (await confirmDeleteEntry(context)) await _deleteEntry(entry);
+  }
+
+  Future<void> _openEntry(DiaryEntry entry) async {
+    final deleted = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => DiaryEntryScreen(entry: entry)),
+    );
+    if (deleted == true && mounted) await _deleteEntry(entry);
   }
 
   // -------------------------------------------------------------- helpers
@@ -234,7 +272,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
 
     if (kIsWeb) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Narxoz Photo Journal')),
+        appBar: AppBar(title: const Text('Photo Diary')),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(32),
@@ -249,17 +287,20 @@ class _DiaryScreenState extends State<DiaryScreen> {
     }
 
     final busy = _gpsLoading || _saving;
+    final canSave = _photo != null && !busy && !_placeLoading;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Narxoz Photo Journal')),
+      appBar: AppBar(title: const Text('Photo Diary')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           _PhotoPreview(photo: _photo),
           const SizedBox(height: 12),
-          _GpsInfoCard(
+          _LocationCard(
             position: _position,
-            loading: _gpsLoading,
+            placeName: _placeName,
+            gpsLoading: _gpsLoading,
+            placeLoading: _placeLoading,
             capturedAt: _capturedAt,
           ),
           const SizedBox(height: 12),
@@ -277,7 +318,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 child: FilledButton.tonalIcon(
                   onPressed: busy ? null : _pickFromGallery,
                   icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Pick Gallery'),
+                  label: const Text('Gallery'),
                 ),
               ),
             ],
@@ -286,19 +327,15 @@ class _DiaryScreenState extends State<DiaryScreen> {
           OutlinedButton.icon(
             onPressed: busy ? null : _fetchLocation,
             icon: _gpsLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const BeanLoader(size: 20)
                 : const Icon(Icons.my_location),
-            label: Text(
-                _gpsLoading ? 'Locating...' : 'Fetch Current GPS Location'),
+            label: Text(_gpsLoading ? 'Locating...' : 'Update location'),
           ),
           const Divider(height: 32),
           TextField(
             controller: _captionController,
             textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               labelText: 'Caption',
               hintText: 'Campus Quad at Narxoz',
@@ -308,31 +345,38 @@ class _DiaryScreenState extends State<DiaryScreen> {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: (_photo == null || busy) ? null : _saveEntry,
+            onPressed: canSave ? _saveEntry : null,
             icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const BeanLoader(size: 20)
                 : const Icon(Icons.save_outlined),
-            label: Text(_gpsLoading
-                ? 'Waiting for GPS...'
-                : 'Save Entry to Diary'),
+            label: Text(_gpsLoading || _placeLoading
+                ? 'Waiting for location...'
+                : 'Save to Diary'),
           ),
           const SizedBox(height: 28),
-          Text('Diary Entries (${_entries.length})',
+          Text('My places (${_entries.length})',
               style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           if (_entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: Text('No entries yet')),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Column(
+                children: [
+                  Icon(Icons.photo_album_outlined,
+                      size: 56, color: theme.colorScheme.outline),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Take a photo of a place you want to remember.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
           for (final entry in _entries)
             Dismissible(
               key: ValueKey(entry.id),
               direction: DismissDirection.endToStart,
+              confirmDismiss: (_) => confirmDeleteEntry(context),
               background: Container(
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -340,7 +384,11 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 child: Icon(Icons.delete, color: theme.colorScheme.onError),
               ),
               onDismissed: (_) => _deleteEntry(entry),
-              child: DiaryEntryCard(entry: entry),
+              child: DiaryEntryCard(
+                entry: entry,
+                onTap: () => _openEntry(entry),
+                onDelete: () => _confirmAndDelete(entry),
+              ),
             ),
         ],
       ),
@@ -383,82 +431,95 @@ class _PhotoPreview extends StatelessWidget {
   }
 }
 
-/// Latitude / longitude / accuracy / altitude / timestamp.
-class _GpsInfoCard extends StatelessWidget {
+/// Where and when: place name first; raw GPS numbers only in "GPS details".
+class _LocationCard extends StatelessWidget {
   final Position? position;
-  final bool loading;
+  final String? placeName;
+  final bool gpsLoading;
+  final bool placeLoading;
   final DateTime? capturedAt;
 
-  const _GpsInfoCard({
+  const _LocationCard({
     required this.position,
-    required this.loading,
+    required this.placeName,
+    required this.gpsLoading,
+    required this.placeLoading,
     required this.capturedAt,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final p = position;
 
+    if (gpsLoading) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Row(
+            children: [
+              BeanLoader(size: 32),
+              SizedBox(width: 16),
+              Text('Getting GPS fix...'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (p == null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.location_off_outlined),
+          title: const Text('No location yet'),
+          subtitle: Text(capturedAt == null
+              ? 'Take a photo to tag where you are'
+              : 'Tap "Update location" to try again'),
+        ),
+      );
+    }
+
+    final title = placeName ??
+        (placeLoading ? 'Finding place name...' : 'Location saved');
+    final time = capturedAt == null ? '' : ' · ${formatTimestamp(capturedAt!)}';
+
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: loading
-            ? const Row(
-                children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 3),
-                  ),
-                  SizedBox(width: 16),
-                  Text('Getting GPS fix...'),
-                ],
-              )
-            : Column(
-                children: [
-                  _InfoRow(
-                    icon: Icons.place_outlined,
-                    label: 'Latitude',
-                    value: p == null ? '—' : p.latitude.toStringAsFixed(6),
-                  ),
-                  _InfoRow(
-                    icon: Icons.place_outlined,
-                    label: 'Longitude',
-                    value: p == null ? '—' : p.longitude.toStringAsFixed(6),
-                  ),
-                  _InfoRow(
-                    icon: Icons.gps_fixed,
-                    label: 'Accuracy',
-                    value: p == null
-                        ? '—'
-                        : '± ${p.accuracy.toStringAsFixed(1)} m',
-                  ),
-                  _InfoRow(
-                    icon: Icons.terrain_outlined,
-                    label: 'Altitude',
-                    value:
-                        p == null ? '—' : '${p.altitude.toStringAsFixed(1)} m',
-                  ),
-                  _InfoRow(
-                    icon: Icons.schedule,
-                    label: 'Timestamp',
-                    value: capturedAt == null
-                        ? '—'
-                        : formatTimestamp(capturedAt!),
-                  ),
-                ],
-              ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(Icons.place, color: theme.colorScheme.primary),
+            title: Text(title, style: theme.textTheme.titleMedium),
+            subtitle: Text('± ${p.accuracy.toStringAsFixed(0)} m$time'),
+            trailing: placeLoading ? const BeanLoader(size: 24) : null,
+          ),
+          ExpansionTile(
+            title: const Text('GPS details'),
+            leading: const Icon(Icons.gps_fixed),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            children: [
+              _InfoRow(label: 'Latitude', value: p.latitude.toStringAsFixed(6)),
+              _InfoRow(
+                  label: 'Longitude', value: p.longitude.toStringAsFixed(6)),
+              _InfoRow(
+                  label: 'Accuracy',
+                  value: '± ${p.accuracy.toStringAsFixed(1)} m'),
+              _InfoRow(
+                  label: 'Altitude',
+                  value: '${p.altitude.toStringAsFixed(1)} m'),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
 class _InfoRow extends StatelessWidget {
-  final IconData icon;
   final String label;
   final String value;
 
-  const _InfoRow({required this.icon, required this.label, required this.value});
+  const _InfoRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -467,8 +528,6 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: theme.colorScheme.primary),
-          const SizedBox(width: 8),
           SizedBox(
             width: 90,
             child: Text('$label:', style: theme.textTheme.bodyMedium),

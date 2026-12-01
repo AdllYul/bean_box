@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
 /// Why we could not get a location (the UI reacts differently to each).
@@ -72,6 +73,28 @@ class LocationService {
         LocationProblem.unknown,
         'Could not get location: $e',
       );
+    }
+  }
+
+  /// Coordinates -> human-readable place ("Almaty, Kazakhstan").
+  /// Uses the phone's geocoder (needs internet). Returns null on failure,
+  /// the diary then simply shows "Location saved".
+  Future<String?> placeNameFor(double latitude, double longitude) async {
+    try {
+      final places = await placemarkFromCoordinates(latitude, longitude)
+          .timeout(const Duration(seconds: 8));
+      if (places.isEmpty) return null;
+      final p = places.first;
+
+      String? clean(String? s) =>
+          (s == null || s.trim().isEmpty) ? null : s.trim();
+      final city = clean(p.locality) ??
+          clean(p.subAdministrativeArea) ??
+          clean(p.administrativeArea);
+      final parts = [city, clean(p.country)].whereType<String>().toList();
+      return parts.isEmpty ? null : parts.join(', ');
+    } catch (_) {
+      return null;
     }
   }
 }

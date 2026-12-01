@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/bean_loader.dart';
 import '../models/product.dart';
 import '../services/product_api.dart';
 import 'product_detail_screen.dart';
@@ -62,7 +63,7 @@ class _ProductLinkScreenState extends State<ProductLinkScreen> {
                       ],
                     ),
                   )
-                : const CircularProgressIndicator(),
+                : const BeanLoader(size: 64),
           ),
         );
       },

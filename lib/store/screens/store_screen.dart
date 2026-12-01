@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../screens/cart_screens.dart';
+import '../../widgets/bean_loader.dart';
 import '../../widgets/cart_badge_button.dart';
 import '../models/product.dart';
 import '../services/product_api.dart';
@@ -212,7 +213,7 @@ class _LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(),
+          BeanLoader(size: 64),
           SizedBox(height: 16),
           Text('Loading products...'),
         ],

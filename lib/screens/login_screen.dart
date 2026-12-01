@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/auth/auth_cubit.dart';
 import '../blocs/auth/auth_state.dart';
+import '../widgets/bean_loader.dart';
 import 'root_screen.dart';
 
 /// Screen 1: Login.
@@ -154,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         SizedBox(
                           height: 48,
                           child: isLoading
-                              ? const Center(child: CircularProgressIndicator())
+                              ? const Center(child: BeanLoader(size: 44))
                               : FilledButton(
                                   key: const ValueKey('login-button'),
                                   onPressed: _submit,

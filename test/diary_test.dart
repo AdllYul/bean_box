@@ -14,6 +14,7 @@ void main() {
     longitude: 76.889709,
     accuracy: 12.4,
     altitude: 820,
+    placeName: 'Almaty, Kazakhstan',
     timestamp: DateTime(2026, 11, 24, 14, 30, 15),
   );
 
@@ -25,6 +26,9 @@ void main() {
       expect(copy.accuracy, 12.4);
       expect(copy.timestamp, DateTime(2026, 11, 24, 14, 30, 15));
       expect(copy.hasLocation, isTrue);
+      expect(copy.placeName, 'Almaty, Kazakhstan');
+      expect(copy.locationLabel, 'Almaty, Kazakhstan');
+      expect(copy.mapsUri.toString(), contains('query=43.238949,76.889709'));
     });
 
     test('int coordinates and missing fields are handled', () {
@@ -37,6 +41,8 @@ void main() {
     test('entry without GPS has no location', () {
       final copy = DiaryEntry.fromJson({'id': '3', 'caption': 'Indoors'});
       expect(copy.hasLocation, isFalse);
+      expect(copy.locationLabel, 'No location');
+      expect(copy.mapsUri, isNull);
     });
   });
 

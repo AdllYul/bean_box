@@ -11,6 +11,7 @@ import 'package:bean_box/blocs/cart/cart_bloc.dart';
 import 'package:bean_box/providers/settings_provider.dart';
 import 'package:bean_box/screens/profile_screen.dart';
 import 'package:bean_box/vault/models/note_item.dart';
+import 'package:bean_box/vault/screens/notes_screen.dart';
 import 'package:bean_box/vault/services/vault_storage.dart';
 
 Future<VaultStorage> storageWith(Map<String, Object> values) async {
@@ -86,19 +87,26 @@ void main() {
     });
   });
 
-  testWidgets('profile restores, adds, toggles and deletes notes on disk',
-      (tester) async {
+  testWidgets('profile restores name and dark mode from disk', (tester) async {
     final storage = await storageWith({
       'user_display_name': 'Aidana',
       'app_theme_dark_mode': true,
     });
     await tester.pumpWidget(profileApp(storage));
 
-    // Restored on launch
-    expect(find.text('Aidana'), findsWidgets);
+    expect(find.text('Aidana'), findsOneWidget);
     final sw = tester.widget<SwitchListTile>(
         find.byKey(const ValueKey('dark-mode-switch')));
     expect(sw.value, isTrue);
+  });
+
+  testWidgets('notes screen adds, toggles and deletes notes on disk',
+      (tester) async {
+    final storage = await storageWith({});
+    await tester.pumpWidget(Provider<VaultStorage>.value(
+      value: storage,
+      child: const MaterialApp(home: NotesScreen()),
+    ));
 
     // Add 2 notes: newest goes first
     await tester.enterText(find.byKey(const ValueKey('note-field')), 'First');
@@ -120,15 +128,25 @@ void main() {
     expect(storage.loadNotes().map((n) => n.title), ['First']);
   });
 
-  testWidgets('empty name saves as Guest User', (tester) async {
+  testWidgets('edit name sheet saves the name, empty -> Guest User',
+      (tester) async {
     final storage = await storageWith({});
     await tester.pumpWidget(profileApp(storage));
     expect(find.text('Guest User'), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('edit-name')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('name-field')), 'Dias');
     await tester.tap(find.byKey(const ValueKey('name-save')));
-    await tester.pump();
-    expect(find.text('Dias'), findsWidgets);
+    await tester.pumpAndSettle();
+    expect(find.text('Dias'), findsOneWidget);
     expect(storage.loadUserName(), 'Dias');
+
+    await tester.tap(find.byKey(const ValueKey('edit-name')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('name-field')), '   ');
+    await tester.tap(find.byKey(const ValueKey('name-save')));
+    await tester.pumpAndSettle();
+    expect(storage.loadUserName(), 'Guest User');
   });
 }

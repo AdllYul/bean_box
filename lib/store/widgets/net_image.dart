@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/bean_loader.dart';
+
 /// Network image with a loading spinner and a placeholder on error.
 class NetImage extends StatelessWidget {
   final String url;
@@ -33,11 +35,7 @@ class NetImage extends StatelessWidget {
           width: width,
           height: height,
           child: const Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            child: BeanLoader(size: 24),
           ),
         );
       },

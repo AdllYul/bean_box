@@ -31,14 +31,20 @@ class _RootScreenState extends State<RootScreen> {
     });
   }
 
+  // Tab order: Feed, Store, Favorites, Diary, Profile
+  static const int storeTab = 1;
+  static const int diaryTab = 3;
+
   @override
   Widget build(BuildContext context) {
     final tabs = [
       HomeScreen(favorites: favorites, onToggleFavorite: toggleFavorite),
-      FavoritesScreen(favorites: favorites, onToggleFavorite: toggleFavorite),
-      const ProfileScreen(),
+      // Store and Diary are built only when opened for the first time
+      // (Store starts a network request, Diary reads photos from disk).
       storeOpened ? const StoreScreen() : const SizedBox.shrink(),
+      FavoritesScreen(favorites: favorites, onToggleFavorite: toggleFavorite),
       diaryOpened ? const DiaryScreen() : const SizedBox.shrink(),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
@@ -53,25 +59,25 @@ class _RootScreenState extends State<RootScreen> {
         onTap: (index) {
           setState(() {
             currentIndex = index;
-            if (index == 3) storeOpened = true;
-            if (index == 4) diaryOpened = true;
+            if (index == storeTab) storeOpened = true;
+            if (index == diaryTab) diaryOpened = true;
           });
         },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Feed'),
           BottomNavigationBarItem(
-            icon: Icon(Icons.favorite),
-            label: 'Favorites',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-          BottomNavigationBarItem(
             icon: Icon(Icons.storefront),
             label: 'Store',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite),
+            label: 'Favorites',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.photo_camera),
             label: 'Diary',
           ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );

@@ -10,7 +10,14 @@ import '../models/product.dart';
 class AddToCartButton extends StatelessWidget {
   final Product product;
 
-  const AddToCartButton({super.key, required this.product});
+  /// Icon-only version for narrow places (grid cards).
+  final bool compact;
+
+  const AddToCartButton({
+    super.key,
+    required this.product,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +26,22 @@ class AddToCartButton extends StatelessWidget {
       selector: (state) => state.contains(product.id),
       builder: (context, inCart) {
         final cartBloc = context.read<CartBloc>();
+
+        if (compact) {
+          return inCart
+              ? IconButton.filled(
+                  key: ValueKey('cart-toggle-${product.id}'),
+                  tooltip: 'In cart (tap to remove)',
+                  onPressed: () => cartBloc.add(RemoveProductEvent(product.id)),
+                  icon: const Icon(Icons.check),
+                )
+              : IconButton.outlined(
+                  key: ValueKey('cart-toggle-${product.id}'),
+                  tooltip: 'Add to cart',
+                  onPressed: () => cartBloc.add(AddProductEvent(product)),
+                  icon: const Icon(Icons.add_shopping_cart),
+                );
+        }
 
         if (inCart) {
           return FilledButton.icon(

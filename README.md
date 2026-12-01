@@ -13,13 +13,14 @@ It brings together a coffee menu with a shared cart, a cloud product store, an o
 | Area | What it does |
 |---|---|
 | 🔐 **Login** | `AuthCubit` state machine (Initial → Loading → Success / Error), `BlocConsumer` for SnackBar + navigation, session kept in **encrypted storage** (Keychain / KeyStore) so you stay logged in |
-| ☕ **Coffee catalog** | 6 drinks with *Add to Cart* toggles, detail screen with `Stack` banner, favorites |
+| ☕ **Coffee menu (Feed)** | 6 drinks, list / grid switch, pull-to-refresh, *Add to Cart* toggles, detail screen with `Stack` banner, favorites |
 | 🛒 **Global cart** | Event-driven `CartBloc` (`AddProductEvent`, `RemoveProductEvent`, `ClearCartEvent`), live badge synced on every screen, remove with UNDO, total, *Clear All* |
 | ☁️ **Cloud Store** | Live REST API ([fakestoreapi.com](https://fakestoreapi.com/products)), type-safe `fromJson`, Loading / Success / Error + *Retry*, pull-to-refresh, **search with 400 ms debounce** |
 | 🖼️ **Product details** | `Hero` image transition, `PageView` photo carousel with `1 / 3` counter and animated dots, sticky *Add to Cart*, share sheet with deep link |
+| 🫘 **Branding** | Custom icon, native splash screen and a spinning-bean loading indicator instead of the default spinner |
 | 🔗 **Deep links** | `narxoz://store/product/{id}` opens the product (also from a cold start; after login if needed) |
-| 📝 **Notes & settings** | Dark mode pre-loaded **before `runApp()`** (no white flash), username, notes list stored as JSON — everything survives a force-quit |
-| 📸 **Photo diary** | Camera / gallery (`imageQuality: 80`, `maxWidth: 1080`), GPS latitude / longitude / accuracy / altitude, runtime permission handling, entries saved to disk |
+| 👤 **Profile & notes** | Profile card with edit-name sheet, dark mode pre-loaded **before `runApp()`** (no white flash), separate *My notes* screen stored as JSON — everything survives a force-quit |
+| 📸 **Photo diary** | Camera / gallery (`imageQuality: 80`, `maxWidth: 1080`), GPS fix turned into a place name (*Almaty, Kazakhstan*), raw GPS in *details*, *Open in Maps*, delete with confirmation, runtime permission handling, entries saved to disk |
 
 ## 🧱 Architecture
 
@@ -33,9 +34,9 @@ lib/
 ├── providers/                 # SettingsProvider (theme, ChangeNotifier)
 ├── services/                  # AuthStorage (secure storage), DeepLinkService
 ├── screens/                   # login, root tabs, catalog, detail, cart, favorites, profile
-├── widgets/                   # reusable UI: product card, cart badge, add-to-cart button
+├── widgets/                   # reusable UI: product cards, cart badge, add-to-cart button, BeanLoader
 ├── store/                     # Cloud Store feature: models, services (http), screens, widgets
-├── vault/                     # notes model + SharedPreferences storage
+├── vault/                     # notes: model, SharedPreferences storage, notes screen
 └── diary/                     # photo diary: model, camera/GPS/storage services, screen, widgets
 ```
 
@@ -49,7 +50,7 @@ lib/
 
 ## 🛠️ Tech stack
 
-`flutter_bloc` · `equatable` · `provider` · `http` · `shared_preferences` · `flutter_secure_storage` · `app_links` · `image_picker` · `geolocator` · `permission_handler` · `path_provider`
+`flutter_bloc` · `equatable` · `provider` · `http` · `shared_preferences` · `flutter_secure_storage` · `app_links` · `image_picker` · `geolocator` · `geocoding` · `url_launcher` · `permission_handler` · `path_provider`
 
 Branding: custom app icon and native splash screen generated with `flutter_launcher_icons` and `flutter_native_splash` from `assets/branding/`.
 
@@ -91,7 +92,7 @@ Covered: cart and auth logic, Equatable states, login flow (spinner, error Snack
 |---|---|---|
 | Milestone 1 | Layout: `Card`, `Row`, `Column`, `Stack` | `screens/home_screen.dart`, `screens/detail_screen.dart` |
 | Lab 7 | Navigation, tabs, favorites | `screens/root_screen.dart`, `screens/favorites_screen.dart` |
-| Lab 8 | List / grid, pull-to-refresh, swipe to delete | `screens/catalog_screen.dart` |
+| Lab 8 | List / grid switch, pull-to-refresh *(merged into the Feed)* | `screens/home_screen.dart`, `widgets/catalog_grid_card.dart` |
 | Lab 9 | Global cart with Provider *(later migrated to BLoC)* | `widgets/cart_badge_button.dart`, `screens/cart_screens.dart` |
 | Lab 10 | REST API, 3 UI states, Hero, carousel, deep link sheet | `store/` |
 | Lab 11 | SharedPreferences, JSON persistence, theme pre-load | `main.dart`, `vault/`, `screens/profile_screen.dart` |

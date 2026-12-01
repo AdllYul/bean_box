@@ -10,6 +10,7 @@ import 'package:bean_box/blocs/cart/cart_bloc.dart';
 import 'package:bean_box/store/models/product.dart';
 import 'package:bean_box/store/screens/store_screen.dart';
 import 'package:bean_box/store/services/product_api.dart';
+import 'package:bean_box/widgets/bean_loader.dart';
 
 const sampleJson = [
   {
@@ -133,7 +134,7 @@ void main() {
     );
 
     // 1. Loading
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(BeanLoader), findsOneWidget);
 
     // 2. Error
     await tester.pump();
