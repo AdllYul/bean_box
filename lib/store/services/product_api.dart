@@ -27,8 +27,29 @@ class ProductApi {
       : _client = client ?? http.Client();
 
   Future<List<Product>> fetchProducts() async {
-    final uri = Uri.parse('$baseUrl/products');
+    final response = await _get(Uri.parse('$baseUrl/products'));
+    return _parseProducts(response);
+  }
 
+  /// One product by id (used when the app is opened from a deep link).
+  Future<Product> fetchProduct(int id) async {
+    final response = await _get(Uri.parse('$baseUrl/products/$id'));
+    final body = utf8.decode(response.bodyBytes).trim();
+    // fakestoreapi answers 200 with an EMPTY body for unknown ids
+    if (body.isEmpty || body == 'null') {
+      throw ApiException('Product #$id not found.');
+    }
+    try {
+      return Product.fromJson(jsonDecode(body) as Map<String, dynamic>);
+    } on FormatException {
+      throw const ApiException('The server sent invalid data.');
+    } on TypeError {
+      throw const ApiException('The server sent data in an unexpected format.');
+    }
+  }
+
+  /// GET with timeout + error mapping. Returns only 200 responses.
+  Future<http.Response> _get(Uri uri) async {
     final http.Response response;
     try {
       response = await _client.get(uri).timeout(timeout);
@@ -48,9 +69,9 @@ class ProductApi {
 
     switch (response.statusCode) {
       case 200:
-        return _parseProducts(response);
+        return response;
       case 404:
-        throw const ApiException('Products not found (404).');
+        throw const ApiException('Not found (404).');
       case >= 500:
         throw ApiException(
           'Server error (${response.statusCode}). Please try again later.',

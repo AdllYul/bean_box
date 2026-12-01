@@ -66,6 +66,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Bonus: deep links narxoz://store/product/{id} -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>kz.narxoz.beanbox</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>narxoz</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<!-- LW13: texts shown in the iOS permission prompts -->
 	<key>NSCameraUsageDescription</key>
 	<string>BeanBox uses the camera to take photos for your geotagged diary.</string>

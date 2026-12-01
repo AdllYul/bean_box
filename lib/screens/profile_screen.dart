@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:provider/provider.dart';
 
 import '../blocs/auth/auth_cubit.dart';
 import '../blocs/auth/auth_state.dart';
@@ -116,9 +115,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDarkMode = context.select<SettingsProvider, bool>(
-      (settings) => settings.isDarkMode,
-    );
+    // watch in build (listen), read in callbacks (just call a method)
+    final isDarkMode = context.watch<SettingsProvider>().isDarkMode;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile & Notes')),

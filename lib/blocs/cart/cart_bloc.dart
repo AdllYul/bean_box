@@ -4,7 +4,7 @@ import 'cart_event.dart';
 import 'cart_state.dart';
 
 /// Event-driven cart:
-/// UI --add(event)--> CartBloc --on<Event>--> emit(new CartState) --> UI
+/// `UI --add(event)--> CartBloc --on<Event>--> emit(new CartState) --> UI`
 class CartBloc extends Bloc<CartEvent, CartState> {
   CartBloc() : super(const CartState()) {
     on<AddProductEvent>(_onAdd);

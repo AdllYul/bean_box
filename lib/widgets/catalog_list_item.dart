@@ -18,12 +18,16 @@ class CatalogListItem extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.brown.shade100,
+              // theme colors: readable in both light and dark mode
+              color: Theme.of(context).colorScheme.secondaryContainer,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               product.tags.first,
-              style: const TextStyle(fontSize: 12),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -33,7 +37,7 @@ class CatalogListItem extends StatelessWidget {
         ],
       ),
       trailing: Text(
-        '\$${product.price}',
+        '\$${product.price.toStringAsFixed(2)}',
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
       ),
     );

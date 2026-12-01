@@ -7,9 +7,13 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'blocs/auth/auth_cubit.dart';
+import 'blocs/auth/auth_state.dart';
 import 'blocs/cart/cart_bloc.dart';
 import 'providers/settings_provider.dart';
 import 'screens/login_screen.dart';
+import 'screens/root_screen.dart';
+import 'services/auth_storage.dart';
+import 'services/deep_link_service.dart';
 import 'diary/services/diary_storage.dart';
 import 'vault/services/vault_storage.dart';
 
@@ -22,12 +26,34 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final storage = VaultStorage(prefs);
 
+  // "Remember me": restore the session from encrypted storage.
+  final authStorage = AuthStorage();
+  String? savedEmail;
+  try {
+    savedEmail = await authStorage.readSessionEmail();
+  } catch (_) {
+    savedEmail = null; // never block the app start because of this
+  }
+  final authCubit = AuthCubit(
+    storage: authStorage,
+    initialState: savedEmail == null
+        ? const AuthInitial()
+        : AuthSuccess(
+            username: AuthCubit.usernameFrom(savedEmail),
+            email: savedEmail,
+          ),
+  );
+
+  // Deep links: narxoz://store/product/{id}
+  final navigatorKey = GlobalKey<NavigatorState>();
+  DeepLinkService(navigatorKey: navigatorKey, authCubit: authCubit).start();
+
   runApp(
     // BLoCs and providers sit ABOVE MaterialApp,
     // so every route (Login, Catalog, Cart...) can read them.
     MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => AuthCubit()),
+        BlocProvider.value(value: authCubit),
         BlocProvider(create: (_) => CartBloc()),
       ],
       child: MultiProvider(
@@ -36,23 +62,32 @@ Future<void> main() async {
           Provider<DiaryStorage>.value(value: DiaryStorage(prefs)),
           ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
         ],
-        child: const MyApp(),
+        child: MyApp(
+          navigatorKey: navigatorKey,
+          startLoggedIn: savedEmail != null,
+        ),
       ),
     ),
   );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  /// Lets code outside the widget tree (deep links) navigate.
+  final GlobalKey<NavigatorState>? navigatorKey;
+
+  /// Saved session found in secure storage -> skip the login screen.
+  final bool startLoggedIn;
+
+  const MyApp({super.key, this.navigatorKey, this.startLoggedIn = false});
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = context.select<SettingsProvider, bool>(
-      (settings) => settings.isDarkMode,
-    );
+    // watch in build: MaterialApp rebuilds when the theme setting changes
+    final isDarkMode = context.watch<SettingsProvider>().isDarkMode;
 
     return MaterialApp(
       title: 'BeanBox',
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       scrollBehavior: AppScrollBehavior(),
       theme: ThemeData(
@@ -65,7 +100,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: const LoginScreen(),
+      home: startLoggedIn ? const RootScreen() : const LoginScreen(),
     );
   }
 }

@@ -54,9 +54,8 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: BlocBuilder<CartBloc, CartState>(
-          builder: (context, cart) => Text('Cart (${cart.count})'),
-        ),
+        // context.watch in build -> title updates on every cart change
+        title: Text('Cart (${context.watch<CartBloc>().state.count})'),
       ),
       body: BlocBuilder<CartBloc, CartState>(
         builder: (context, cart) {

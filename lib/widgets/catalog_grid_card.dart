@@ -51,7 +51,7 @@ class CatalogGridCard extends StatelessWidget {
                     Text('${product.rating}'),
                     const Spacer(),
                     Text(
-                      '\$${product.price}',
+                      '\$${product.price.toStringAsFixed(2)}',
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../screens/cart_screens.dart';
@@ -25,6 +27,45 @@ class _StoreScreenState extends State<StoreScreen> {
 
   LoadStatus _status = LoadStatus.loading;
   List<Product> _products = [];
+
+  // ---- search with debounce ----
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
+  String _query = '';
+  static const Duration _debounceDelay = Duration(milliseconds: 400);
+
+  /// Products that match the current search text.
+  List<Product> get _visibleProducts {
+    if (_query.isEmpty) return _products;
+    return _products
+        .where((p) =>
+            p.title.toLowerCase().contains(_query) ||
+            p.category.toLowerCase().contains(_query))
+        .toList();
+  }
+
+  /// Called on every keystroke. The filter runs only after the user
+  /// stops typing for 400 ms: each new key cancels the previous timer.
+  void _onSearchChanged(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(_debounceDelay, () {
+      if (!mounted) return;
+      setState(() => _query = text.trim().toLowerCase());
+    });
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
   String _errorMessage = '';
 
   @override
@@ -73,6 +114,43 @@ class _StoreScreenState extends State<StoreScreen> {
     );
   }
 
+  Widget _buildList() {
+    final products = _visibleProducts;
+
+    return RefreshIndicator(
+      onRefresh: _loadProducts,
+      child: products.isEmpty
+          ? ListView(
+              // must be scrollable, otherwise pull-to-refresh won't work
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                const SizedBox(height: 160),
+                Center(
+                  child: Text(
+                    _products.isEmpty
+                        ? 'No products yet'
+                        : 'Nothing found for "${_searchController.text.trim()}"',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: products.length,
+              separatorBuilder: (context, index) =>
+                  const Divider(height: 1, indent: 104),
+              itemBuilder: (context, index) {
+                final product = products[index];
+                return ProductTile(
+                  product: product,
+                  onTap: () => _openDetail(product),
+                );
+              },
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -93,30 +171,32 @@ class _StoreScreenState extends State<StoreScreen> {
             message: _errorMessage,
             onRetry: () => _loadProducts(showSpinner: true),
           ),
-        LoadStatus.success => RefreshIndicator(
-            onRefresh: _loadProducts,
-            child: _products.isEmpty
-                ? ListView(
-                    // must be scrollable, otherwise pull-to-refresh won't work
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: const [
-                      SizedBox(height: 200),
-                      Center(child: Text('No products yet')),
-                    ],
-                  )
-                : ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: _products.length,
-                    separatorBuilder: (context, index) =>
-                        const Divider(height: 1, indent: 104),
-                    itemBuilder: (context, index) {
-                      final product = _products[index];
-                      return ProductTile(
-                        product: product,
-                        onTap: () => _openDetail(product),
-                      );
-                    },
+        LoadStatus.success => Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: TextField(
+                  key: const ValueKey('store-search'),
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search products or categories',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear',
+                            icon: const Icon(Icons.close),
+                            onPressed: _clearSearch,
+                          ),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
                   ),
+                ),
+              ),
+              Expanded(child: _buildList()),
+            ],
           ),
       },
     );

@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/diary_entry.dart';
 
 /// Diary metadata is stored like the LW11 notes:
-/// List<DiaryEntry> -> toJson -> jsonEncode -> one String in SharedPreferences.
+/// `List<DiaryEntry>` -> toJson -> jsonEncode -> one String in SharedPreferences.
 /// The photos themselves are files (see PhotoService.savePermanently).
 class DiaryStorage {
   static const String entriesKey = 'diary_entries_json';
