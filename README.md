@@ -1,10 +1,43 @@
-# ☕ BeanBox
+<p align="center">
+  <img src="assets/branding/icon.png" width="96" alt="BeanBox icon">
+</p>
+
+<h1 align="center">BeanBox</h1>
 
 A cross-platform **Flutter** coffee shop app built step by step during the *Cross-Platform Mobile Application Development* course (Narxoz University, School of Digital Technologies).
 
 It brings together a coffee menu with a shared cart, a cloud product store, an offline notes vault, BLoC-based login, and a geotagged photo diary that uses the device camera and GPS.
 
 **Platforms:** Android · iOS · Web (the photo diary needs a real device).
+
+**Demo login:** `student@narxoz.kz` / `123456`
+
+---
+
+## 📱 Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/login.jpg" width="200"><br><b>Login</b><br><sub>AuthCubit + BlocConsumer</sub></td>
+    <td align="center"><img src="docs/screenshots/feed_list.jpg" width="200"><br><b>Feed — list</b><br><sub>live cart badge</sub></td>
+    <td align="center"><img src="docs/screenshots/feed_grid.jpg" width="200"><br><b>Feed — grid</b><br><sub>list / grid switch</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/cart.jpg" width="200"><br><b>Cart</b><br><sub>CartBloc, total, Clear All</sub></td>
+    <td align="center"><img src="docs/screenshots/store.jpg" width="200"><br><b>Cloud Store</b><br><sub>REST API, pull-to-refresh</sub></td>
+    <td align="center"><img src="docs/screenshots/search.jpg" width="200"><br><b>Search</b><br><sub>400 ms debounce</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/product.jpg" width="200"><br><b>Product</b><br><sub>Hero + PageView carousel</sub></td>
+    <td align="center"><img src="docs/screenshots/share.jpg" width="200"><br><b>Share</b><br><sub>deep link narxoz://</sub></td>
+    <td align="center"><img src="docs/screenshots/error_retry.jpg" width="200"><br><b>Offline</b><br><sub>Error state + Retry</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/profile.jpg" width="200"><br><b>Profile</b><br><sub>saved theme & name</sub></td>
+    <td align="center"><img src="docs/screenshots/notes.jpg" width="200"><br><b>My notes</b><br><sub>JSON on disk</sub></td>
+    <td align="center"><img src="docs/screenshots/diary.jpg" width="200"><br><b>Photo diary</b><br><sub>camera + GPS → place name</sub></td>
+  </tr>
+</table>
 
 ---
 
