@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bean_box/blocs/auth/auth_cubit.dart';
 import 'package:bean_box/blocs/cart/cart_bloc.dart';
+import 'package:bean_box/rewards/rewards_cubit.dart';
 import 'package:bean_box/diary/services/diary_storage.dart';
 import 'package:bean_box/main.dart';
 import 'package:bean_box/providers/settings_provider.dart';
@@ -23,6 +24,7 @@ Future<Widget> buildApp() async {
     providers: [
       BlocProvider(create: (_) => AuthCubit(delay: loginDelay)),
       BlocProvider(create: (_) => CartBloc()),
+      BlocProvider(create: (_) => RewardsCubit()),
     ],
     child: MultiProvider(
       providers: [

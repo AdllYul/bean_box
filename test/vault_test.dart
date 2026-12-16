@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bean_box/blocs/auth/auth_cubit.dart';
 import 'package:bean_box/blocs/cart/cart_bloc.dart';
+import 'package:bean_box/rewards/rewards_cubit.dart';
 import 'package:bean_box/providers/settings_provider.dart';
 import 'package:bean_box/screens/profile_screen.dart';
 import 'package:bean_box/vault/models/note_item.dart';
@@ -23,6 +24,7 @@ Widget profileApp(VaultStorage storage) => MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => AuthCubit()),
         BlocProvider(create: (_) => CartBloc()),
+      BlocProvider(create: (_) => RewardsCubit()),
       ],
       child: MultiProvider(
         providers: [

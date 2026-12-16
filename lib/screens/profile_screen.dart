@@ -6,6 +6,9 @@ import '../blocs/auth/auth_state.dart';
 import '../blocs/cart/cart_bloc.dart';
 import '../blocs/cart/cart_event.dart';
 import '../providers/settings_provider.dart';
+import '../rewards/rewards_cubit.dart';
+import '../rewards/screens/rewards_screen.dart';
+import '../rewards/widgets/rewards_card.dart';
 import '../vault/screens/notes_screen.dart';
 import '../vault/services/vault_storage.dart';
 import 'login_screen.dart';
@@ -85,6 +88,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final colors = theme.colorScheme;
     // watch in build (listen), read in callbacks (just call a method)
     final isDarkMode = context.watch<SettingsProvider>().isDarkMode;
+    final rewards = context.watch<RewardsCubit>().state;
     final initial = _userName.trim().isEmpty
         ? '?'
         : _userName.trim().characters.first.toUpperCase();
@@ -143,6 +147,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // ---- Rewards (cashback card) ----
+          RewardsCard(
+            state: rewards,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const RewardsScreen()),
             ),
           ),
           const SizedBox(height: 24),

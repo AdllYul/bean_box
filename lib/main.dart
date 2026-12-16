@@ -9,7 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'blocs/auth/auth_cubit.dart';
 import 'blocs/auth/auth_state.dart';
 import 'blocs/cart/cart_bloc.dart';
+import 'blocs/cart/cart_storage.dart';
 import 'providers/settings_provider.dart';
+import 'rewards/rewards_cubit.dart';
+import 'rewards/rewards_storage.dart';
 import 'screens/login_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/auth_storage.dart';
@@ -54,7 +57,11 @@ Future<void> main() async {
     MultiBlocProvider(
       providers: [
         BlocProvider.value(value: authCubit),
-        BlocProvider(create: (_) => CartBloc()),
+        // cart and rewards are loaded from disk -> survive Kill & Restart
+        BlocProvider(create: (_) => CartBloc(storage: CartStorage(prefs))),
+        BlocProvider(
+          create: (_) => RewardsCubit(storage: RewardsStorage(prefs)),
+        ),
       ],
       child: MultiProvider(
         providers: [

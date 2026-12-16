@@ -37,6 +37,11 @@ It brings together a coffee menu with a shared cart, a cloud product store, an o
     <td align="center"><img src="docs/screenshots/notes.jpg" width="200"><br><b>My notes</b><br><sub>JSON on disk</sub></td>
     <td align="center"><img src="docs/screenshots/diary.jpg" width="200"><br><b>Photo diary</b><br><sub>camera + GPS → place name</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/checkout.jpg" width="200"><br><b>Checkout</b><br><sub>pay + cashback preview</sub></td>
+    <td align="center"><img src="docs/screenshots/rewards_card.jpg" width="200"><br><b>Rewards card</b><br><sub>balance, level, progress</sub></td>
+    <td align="center"><img src="docs/screenshots/rewards.jpg" width="200"><br><b>BeanBox Rewards</b><br><sub>levels, stats, achievements</sub></td>
+  </tr>
 </table>
 
 ---
@@ -47,7 +52,8 @@ It brings together a coffee menu with a shared cart, a cloud product store, an o
 |---|---|
 | 🔐 **Login** | `AuthCubit` state machine (Initial → Loading → Success / Error), `BlocConsumer` for SnackBar + navigation, session kept in **encrypted storage** (Keychain / KeyStore) so you stay logged in |
 | ☕ **Coffee menu (Feed)** | 6 drinks, list / grid switch, pull-to-refresh, *Add to Cart* toggles, detail screen with `Stack` banner, favorites |
-| 🛒 **Global cart** | Event-driven `CartBloc` (`AddProductEvent`, `RemoveProductEvent`, `ClearCartEvent`), live badge synced on every screen, remove with UNDO, total, *Clear All* |
+| 🛒 **Global cart** | Event-driven `CartBloc` (`AddProductEvent`, `RemoveProductEvent`, `ClearCartEvent`), live badge synced on every screen, remove with UNDO, total, *Clear All*; **saved to disk** in `onChange`, so it survives *Kill App & Restart* |
+| 🎁 **BeanBox Rewards** | Checkout with simulated payment, **cashback** on every order, levels Bronze 3 % → Silver 5 % → Gold 7 %, pay with cashback, progress to the next level, achievements; `RewardsCubit` + SharedPreferences |
 | ☁️ **Cloud Store** | Live REST API ([fakestoreapi.com](https://fakestoreapi.com/products)), type-safe `fromJson`, Loading / Success / Error + *Retry*, pull-to-refresh, **search with 400 ms debounce** |
 | 🖼️ **Product details** | `Hero` image transition, `PageView` photo carousel with `1 / 3` counter and animated dots, sticky *Add to Cart*, share sheet with deep link |
 | 🫘 **Branding** | Custom icon, native splash screen and a spinning-bean loading indicator instead of the default spinner |
@@ -65,6 +71,7 @@ lib/
 │   ├── auth/                  # AuthCubit + Equatable states
 │   └── cart/                  # CartBloc, events, state
 ├── providers/                 # SettingsProvider (theme, ChangeNotifier)
+├── rewards/                   # loyalty: RewardsState + levels, RewardsCubit, storage, card, checkout
 ├── services/                  # AuthStorage (secure storage), DeepLinkService
 ├── screens/                   # login, root tabs, catalog, detail, cart, favorites, profile
 ├── widgets/                   # reusable UI: product cards, cart badge, add-to-cart button, BeanLoader

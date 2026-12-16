@@ -16,6 +16,32 @@ class Product {
     required this.rating,
     required this.tags,
   });
+
+  /// Object -> Map (then jsonEncode -> String on disk).
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'description': description,
+        'image': image,
+        'price': price,
+        'rating': rating,
+        'tags': tags,
+      };
+
+  /// Map (from jsonDecode) -> Object, with null-safe fallbacks.
+  factory Product.fromJson(Map<String, dynamic> json) {
+    return Product(
+      id: (json['id'] as num? ?? 0).toInt(),
+      name: json['name'] as String? ?? 'Unknown',
+      description: json['description'] as String? ?? '',
+      image: json['image'] as String? ?? '',
+      price: (json['price'] as num? ?? 0).toDouble(),
+      rating: (json['rating'] as num? ?? 0).toDouble(),
+      tags: (json['tags'] as List<dynamic>? ?? const [])
+          .map((tag) => tag.toString())
+          .toList(),
+    );
+  }
 }
 
 const List<Product> products = [

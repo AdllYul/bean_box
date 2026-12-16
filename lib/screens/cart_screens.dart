@@ -5,6 +5,8 @@ import '../blocs/cart/cart_bloc.dart';
 import '../blocs/cart/cart_event.dart';
 import '../blocs/cart/cart_state.dart';
 import '../models/product.dart';
+import '../rewards/rewards_cubit.dart';
+import '../rewards/widgets/checkout_sheet.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -30,6 +32,30 @@ class CartScreen extends StatelessWidget {
     if (confirmed == true && context.mounted) {
       context.read<CartBloc>().add(const ClearCartEvent());
     }
+  }
+
+  /// Checkout: sheet -> pay (simulated) -> cashback -> empty cart.
+  Future<void> _checkout(BuildContext context, CartState cart) async {
+    final useBalance = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) =>
+          CheckoutSheet(total: cart.totalPrice, itemCount: cart.count),
+    );
+    if (useBalance == null || !context.mounted) return; // sheet dismissed
+
+    final result = context.read<RewardsCubit>().checkout(
+          total: cart.totalPrice,
+          itemCount: cart.count,
+          useBalance: useBalance,
+        );
+    context.read<CartBloc>().add(const ClearCartEvent());
+
+    await showDialog<void>(
+      context: context,
+      builder: (_) => OrderSuccessDialog(result: result),
+    );
   }
 
   void _removeItem(BuildContext context, Product product) {
@@ -118,6 +144,17 @@ class CartScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton.icon(
+                          key: const ValueKey('cart-checkout'),
+                          onPressed: () => _checkout(context, cart),
+                          icon: const Icon(Icons.payments_outlined),
+                          label: const Text('Checkout'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
